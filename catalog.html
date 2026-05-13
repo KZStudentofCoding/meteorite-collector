@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catalogue — Meteorite Collector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="shared.css" />
+<style>
+  .catalog-head {
+    padding: 64px 0 40px;
+    border-bottom: 1px solid var(--line);
+  }
+  .catalog-head h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(56px, 8vw, 124px);
+    line-height: 0.92;
+    letter-spacing: -0.018em;
+    margin: 24px 0 0;
+  }
+  .catalog-head em { font-style: italic; color: var(--iron); }
+  .catalog-head .crumbs {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 40px;
+  }
+  .catalog-head .crumbs .count { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; color: var(--dust); text-transform: uppercase; }
+  .catalog-head .crumbs select {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--bone);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .catalog-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 64px;
+    padding: 48px 0 120px;
+  }
+
+  .filters { position: sticky; top: 92px; align-self: start; }
+  .filter-group { padding: 22px 0; border-top: 1px solid var(--line); }
+  .filter-group:first-child { border-top: 0; padding-top: 0; }
+  .filter-group h5 {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--dust);
+    margin: 0 0 14px;
+    font-weight: 400;
+  }
+  .filter-group ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .filter-group li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--bone-dim);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 0;
+    transition: color .2s;
+  }
+  .filter-group li:hover { color: var(--bone); }
+  .filter-group li.on { color: var(--iron); }
+  .filter-group li .ct { font-family: var(--mono); font-size: 10.5px; color: var(--dust); letter-spacing: 0.1em; }
+
+  .price-range {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--bone-dim);
+    letter-spacing: 0.1em;
+  }
+  .price-range input {
+    flex: 1;
+    width: 100%;
+    accent-color: var(--iron);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 56px 36px;
+  }
+
+  /* cart drawer */
+  .cart {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 460px;
+    max-width: 92vw;
+    background: var(--deep);
+    border-left: 1px solid var(--line-strong);
+    z-index: 100;
+    transform: translateX(100%);
+    transition: transform .4s cubic-bezier(.7,0,.2,1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -40px 0 100px rgba(0,0,0,0.5);
+  }
+  .cart.open { transform: translateX(0); }
+  .cart-veil {
+    position: fixed; inset: 0;
+    background: rgba(6,6,17,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 99;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+  }
+  .cart-veil.on { opacity: 1; pointer-events: auto; }
+  .cart-head {
+    padding: 28px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .cart-head h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 26px;
+    margin: 0;
+  }
+  .cart-close {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--bone);
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .2s;
+  }
+  .cart-close:hover { border-color: var(--iron); }
+  .cart-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 32px;
+  }
+  .cart-row {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    gap: 18px;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .cart-row .thumb {
+    width: 80px; height: 96px;
+    border-radius: 4px;
+    background: radial-gradient(ellipse at 40% 35%, #2a2a3a 0%, #0d0d18 70%);
+    display:flex; align-items:center; justify-content:center;
+    overflow: hidden;
+  }
+  .cart-row .thumb i {
+    width: 60%; height: 60%; border-radius: 50%;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255,220,180,0.35) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, #3a3025 0%, #1c1610 60%, #0a0805 100%);
+    box-shadow: inset -8px -10px 24px rgba(0,0,0,0.6), inset 4px 6px 12px rgba(201,152,106,0.12);
+  }
+  .cart-row .name { font-family: var(--display); font-size: 20px; line-height: 1.1; }
+  .cart-row .cat { font-family: var(--mono); font-size: 10px; color: var(--dust); letter-spacing: 0.18em; text-transform: uppercase; margin-top: 4px;}
+  .cart-row .price { font-family: var(--display); font-size: 19px; text-align: right; }
+  .cart-row .qty { font-family: var(--mono); font-size: 10px; color: var(--bone-dim); letter-spacing: 0.18em; text-transform: uppercase; margin-top: 6px; text-align: right;}
+  .cart-row .rm { font-family: var(--mono); font-size: 10px; color: var(--dust); letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
+  .cart-row .rm:hover { color: var(--iron); }
+
+  .cart-foot {
+    padding: 24px 32px 32px;
+    border-top: 1px solid var(--line);
+    background: var(--ink);
+  }
+  .cart-line {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6px 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bone-dim);
+  }
+  .cart-line.total {
+    border-top: 1px solid var(--line);
+    margin-top: 12px;
+    padding-top: 16px;
+    font-family: var(--display);
+    font-size: 26px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--bone);
+  }
+  .cart-line.total span:first-child { font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dust);}
+  .cart-foot .btn { width: 100%; justify-content: center; margin-top: 18px; }
+  .cart-empty {
+    padding: 80px 32px;
+    text-align: center;
+    color: var(--bone-dim);
+  }
+  .cart-empty h4 { font-family: var(--display); font-size: 30px; margin: 0 0 12px; color: var(--bone); }
+
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bone);
+    color: var(--void);
+    padding: 14px 22px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 200;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast .dot { background: var(--iron); width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 10px; vertical-align: middle; transform: translateY(-1px); }
+
+  @media (max-width: 980px) {
+    .catalog-layout { grid-template-columns: 1fr; gap: 32px; }
+    .filters { position: static; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 36px 20px; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 640px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="starfield" aria-hidden="true"></div>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="wordmark"><span class="glyph"></span>Meteorite Collector</a>
+    <div class="nav-links">
+      <a href="index.html">Observatory</a>
+      <a href="catalog.html" class="active">Catalogue</a>
+      <a href="index.html#origins">Field Guide</a>
+      <a href="index.html#story">Provenance</a>
+    </div>
+    <button class="nav-cart" id="cartToggle">Cart <span class="count" id="cartCount">(0)</span></button>
+  </div>
+</nav>
+
+<header class="catalog-head">
+  <div class="wrap">
+    <div class="eyebrow"><span class="dot"></span>The Cabinet · Verified specimens</div>
+    <h1>The full <em>catalogue.</em></h1>
+    <div class="crumbs">
+      <span class="count" id="resultCount">Showing 12 of 147 specimens</span>
+      <select aria-label="Sort">
+        <option>Sort — Newly catalogued</option>
+        <option>Sort — Mass (light → heavy)</option>
+        <option>Sort — Mass (heavy → light)</option>
+        <option>Sort — Price (low → high)</option>
+        <option>Sort — Price (high → low)</option>
+        <option>Sort — Age (oldest first)</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="catalog-layout">
+
+    <aside class="filters">
+      <div class="filter-group">
+        <h5>Family</h5>
+        <ul>
+          <li class="on">All families <span class="ct">147</span></li>
+          <li>Chondrites <span class="ct">62</span></li>
+          <li>Irons <span class="ct">41</span></li>
+          <li>Pallasites <span class="ct">14</span></li>
+          <li>Achondrites (HED) <span class="ct">19</span></li>
+          <li>Lunars <span class="ct">7</span></li>
+          <li>Martians <span class="ct">4</span></li>
+        </ul>
+      </div>
+
+      <div class="filter-group">
+        <h5>Origin / Strewnfield</h5>
+        <ul>
+          <li>Northwest Africa <span class="ct">53</span></li>
+          <li>Antarctica <span class="ct">8</span></li>
+          <li>Chile (Atacama) <span class="ct">22</span></li>
+          <li>Russia (Sikhote-Alin) <span class="ct">18</span></li>
+          <li>Argentina (Campo) <span class="ct">14</span></li>
+          <li>Namibia (Gibeon) <span class="ct">9</span></li>
+          <li>USA (Southwest) <span class="ct">12</span></li>
+        </ul>
+      </div>
+
+      <div class="filter-group">
+        <h5>Mass (grams)</h5>
+        <div class="price-range">
+          <span>0.5g</span>
+          <input type="range" min="0" max="1000" value="600" />
+          <span>2kg+</span>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <h5>Price (USD)</h5>
+        <div class="price-range">
+          <span>$40</span>
+          <input type="range" min="0" max="1000" value="800" />
+          <span>$80k</span>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <h5>Status</h5>
+        <ul>
+          <li>Witnessed falls <span class="ct">23</span></li>
+          <li>Has fusion crust <span class="ct">71</span></li>
+          <li>Slices &amp; ends <span class="ct">38</span></li>
+          <li>Reserve / Hold <span class="ct">5</span></li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- cart drawer -->
+<div class="cart-veil" id="veil"></div>
+<aside class="cart" id="cart">
+  <div class="cart-head">
+    <h3>The Cabinet — Cart</h3>
+    <button class="cart-close" id="cartClose" aria-label="Close">✕</button>
+  </div>
+  <div class="cart-body" id="cartBody"></div>
+  <div class="cart-foot" id="cartFoot" style="display:none;">
+    <div class="cart-line"><span>Subtotal</span><span id="cartSub" class="tabular">$0</span></div>
+    <div class="cart-line"><span>Insured shipping</span><span class="tabular">$45</span></div>
+    <div class="cart-line"><span>Provenance dossier</span><span style="color:var(--iron);">Included</span></div>
+    <div class="cart-line total"><span>Total</span><span class="tabular" id="cartTotal">$0</span></div>
+    <button class="btn primary" type="button">Proceed to checkout <span class="arrow"></span></button>
+    <div class="label" style="text-align:center; margin-top:14px;">30-day unconditional return</div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"><span class="dot"></span>Stone added to the cabinet</div>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-mark">Older than <em>everything.</em></div>
+    <div class="footer-fine">
+      <span>© MMXXVI Meteorite Collector ehf.</span>
+      <span>Reykjavík 64°08′ N &middot; Tucson 32°13′ N</span>
+      <span>Terms &middot; Privacy &middot; Bulletin</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const SPECIMENS = [
+    { id: 'MCR-0089', name: 'The Tycho Shard',         cat: 'Lunar · Feldspathic Breccia', mass: '312.4g', found: 'NWA', year: '2019', price: 24800, age: '4.5B', var: 'a' },
+    { id: 'MCR-0042', name: 'Imilac, Sliced',          cat: 'Pallasite · Stony-iron',      mass: '84.1g',  found: 'Chile', year: '1822', price: 3420,  age: '4.56B', var: 'b' },
+    { id: 'MCR-0117', name: 'NWA 7034 Fragment',       cat: 'Martian · Shergottite',       mass: '11.7g',  found: 'NWA',   year: '2011', price: 18200, age: '1.3B',  var: 'c' },
+    { id: 'MCR-0061', name: 'Sikhote-Alin Thumbprint', cat: 'Iron · IIAB Octahedrite',     mass: '118g',   found: 'Russia',year: '1947', price: 640,   age: '4.55B', var: 'd' },
+    { id: 'MCR-0073', name: 'Allende, Whole',          cat: 'Carbonaceous Chondrite',      mass: '46.3g',  found: 'Mexico',year: '1969', price: 1180,  age: '4.56B', var: 'e' },
+    { id: 'MCR-0128', name: 'Millbillillie Crust',     cat: 'Eucrite · HED Achondrite',    mass: '27.8g',  found: 'Australia', year: '1960', price: 2260, age: '4.5B', var: 'f' },
+    { id: 'MCR-0034', name: 'Campo del Cielo, Heart',  cat: 'Iron · IAB Coarse Octahedrite',mass: '1.84kg', found: 'Argentina', year: '1576', price: 4900, age: '4.5B', var: 'a' },
+    { id: 'MCR-0095', name: 'Gibeon Etched',           cat: 'Iron · IVA Fine Octahedrite', mass: '64.2g',  found: 'Namibia', year: '1836', price: 1860, age: '4.56B', var: 'b' },
+    { id: 'MCR-0011', name: 'Murchison',               cat: 'Carbonaceous · CM2',          mass: '3.1g',   found: 'Australia', year: '1969', price: 2480, age: '4.56B', var: 'c' },
+    { id: 'MCR-0140', name: 'Seymchan Pallasite',      cat: 'Pallasite · Main Group',      mass: '38.4g',  found: 'Russia', year: '1967', price: 920,  age: '4.56B', var: 'd' },
+    { id: 'MCR-0078', name: 'NWA 12691',               cat: 'Lunar · Anorthositic',        mass: '4.8g',   found: 'NWA',    year: '2019', price: 1480, age: '4.4B',  var: 'e' },
+    { id: 'MCR-0021', name: 'Tatahouine Fragment',     cat: 'Diogenite · Achondrite',      mass: '8.4g',   found: 'Tunisia',year: '1931', price: 540,  age: '4.5B',  var: 'f' },
+  ];
+
+  const fmt = (n) => '$' + n.toLocaleString('en-US');
+
+  const grid = document.getElementById('grid');
+  grid.innerHTML = SPECIMENS.map(s => `
+    <div class="card" data-id="${s.id}">
+      <a href="specimen.html" class="specimen-img var-${s.var}" style="text-decoration:none;">
+        <div class="rock"></div>
+        <div class="meta"><span>№ ${s.id}</span><span>${s.age} yr</span></div>
+      </a>
+      <div class="card-head">
+        <div>
+          <div class="card-cat">${s.cat}</div>
+          <div class="card-name" style="margin-top:6px;">${s.name}</div>
+        </div>
+        <div class="card-price tabular">${fmt(s.price)}<small>USD</small></div>
+      </div>
+      <div class="card-specs">
+        <span><b>${s.mass}</b> Mass</span>
+        <span><b>${s.found}</b> Found</span>
+        <span><b>${s.year}</b> Recovered</span>
+      </div>
+      <button class="btn" style="justify-content:center;" data-add="${s.id}">Add to cabinet <span class="arrow"></span></button>
+    </div>
+  `).join('');
+
+  let CART = [];
+  const cartEl = document.getElementById('cart');
+  const veil = document.getElementById('veil');
+  const cartBody = document.getElementById('cartBody');
+  const cartFoot = document.getElementById('cartFoot');
+  const cartSub = document.getElementById('cartSub');
+  const cartTotal = document.getElementById('cartTotal');
+  const cartCount = document.getElementById('cartCount');
+  const toast = document.getElementById('toast');
+
+  function openCart() { cartEl.classList.add('open'); veil.classList.add('on'); }
+  function closeCart() { cartEl.classList.remove('open'); veil.classList.remove('on'); }
+  document.getElementById('cartToggle').addEventListener('click', openCart);
+  document.getElementById('cartClose').addEventListener('click', closeCart);
+  veil.addEventListener('click', closeCart);
+
+  function render() {
+    cartCount.textContent = `(${CART.length})`;
+    if (CART.length === 0) {
+      cartBody.innerHTML = `<div class="cart-empty"><h4>The cabinet is empty.</h4><p>Specimens added here are held for 30 minutes while you decide.</p></div>`;
+      cartFoot.style.display = 'none';
+      return;
+    }
+    cartBody.innerHTML = CART.map(s => `
+      <div class="cart-row">
+        <div class="thumb"><i></i></div>
+        <div>
+          <div class="name">${s.name}</div>
+          <div class="cat">${s.cat} · ${s.mass}</div>
+        </div>
+        <div>
+          <div class="price tabular">${fmt(s.price)}</div>
+          <div class="qty">Qty 1 · One of one</div>
+          <div class="rm" data-rm="${s.id}">Remove</div>
+        </div>
+      </div>
+    `).join('');
+    const sub = CART.reduce((a,b) => a + b.price, 0);
+    cartSub.textContent = fmt(sub);
+    cartTotal.textContent = fmt(sub + 45);
+    cartFoot.style.display = 'block';
+    cartBody.querySelectorAll('[data-rm]').forEach(el => {
+      el.addEventListener('click', () => {
+        CART = CART.filter(c => c.id !== el.dataset.rm);
+        render();
+      });
+    });
+  }
+  render();
+
+  grid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn) return;
+    e.preventDefault();
+    const s = SPECIMENS.find(x => x.id === btn.dataset.add);
+    if (CART.some(c => c.id === s.id)) { openCart(); return; }
+    CART.push(s);
+    render();
+    toast.classList.add('on');
+    setTimeout(() => toast.classList.remove('on'), 1600);
+  });
+
+  document.querySelectorAll('.filter-group li').forEach(li => {
+    li.addEventListener('click', () => {
+      const group = li.closest('.filter-group');
+      group.querySelectorAll('li').forEach(x => x.classList.remove('on'));
+      li.classList.add('on');
+    });
+  });
+</script>
+
+</body>
+</html>
